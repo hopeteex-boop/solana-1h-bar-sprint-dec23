@@ -247,7 +247,50 @@ class Bot:
         return []
 
 
+def describe_strategy():
+    """Human-readable summary of the shipped parameters.
+
+    Printed only when the program is run with --describe, so a reviewer
+    can see the exact configuration without reading the whole file. The
+    trading path never calls this: the replay protocol owns stdout, and
+    an extra line there would corrupt the reply stream.
+    """
+    lines = [
+        "Solana 1H bar paper bot -- shipped configuration",
+        "  initial basket      : %.0f%% of capital, equal weight"
+        % (INIT_FRACTION * 100),
+        "  regime check        : every %d scored bars, first at bar %d"
+        % (CHECK_EVERY, FIRST_CHECK),
+        "  trend signal        : equal-weight mean %d-bar return" % 12,
+        "  up threshold        : index return above +%.2f%%"
+        % (BAND * 100),
+        "  down threshold      : index return below -%.2f%%"
+        % (BAND * 100),
+        "  up exposure         : top %d leaders at %.1f%% each"
+        % (TOP_K, TARGET_WEIGHT * 100),
+        "  down exposure       : %.0f%% (all cash, no shorts)"
+        % (DOWN_EXPOSURE * 100),
+        "  volatility cap      : median 24-bar vol above %.1f%%"
+        % (VOL_LIMIT * 100),
+        "  capped exposure     : %.0f%% spread equally"
+        % (VOL_EXPOSURE * 100),
+        "  max slippage        : %d bps per order" % MAX_SLIPPAGE_BPS,
+        "  guardrail           : at least %d fills in the window"
+        % MIN_TRADES,
+        "  order discipline    : sells first, buys against cash on hand,",
+        "                        targets within 10% left untouched,",
+        "                        unreached targets retried for 3 bars",
+        "  determinism         : no clock, no environment, no randomness;",
+        "                        identical bars in, identical orders out",
+        "  paper only          : no real funds are ever traded",
+    ]
+    return "\n".join(lines)
+
+
 def main():
+    if "--describe" in sys.argv[1:]:
+        print(describe_strategy())
+        return
     bot = None
     out = sys.stdout
     for line in sys.stdin:
